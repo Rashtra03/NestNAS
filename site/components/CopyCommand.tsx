@@ -24,6 +24,9 @@ export function CopyCommand({ command, prompt = "$" }: { command: string; prompt
         <Icon name={copied ? "check" : "copy"} size={16} />
         <span>{copied ? "Copied" : "Copy"}</span>
       </button>
+      <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {copied ? "Copied" : ""}
+      </span>
     </div>
   );
 }

@@ -17,13 +17,13 @@ export function Header() {
   return (
     <header className="header">
       <div className="wrap bar">
-        <Link href="/" className="brand" aria-label="NestNAS home">
+        <Link href="/" className="brand" aria-label="NestNAS home" aria-current={path === "/" ? "page" : undefined}>
           <img src="/logo-mark.png" alt="" width={28} height={28} />
           <span>NestNAS</span>
         </Link>
         <nav aria-label="Main">
           {links.map((l) => (
-            <Link key={l.href} href={l.href} className={[path === l.href ? "on" : "", l.href === "/download" ? "hide-sm" : ""].join(" ").trim() || undefined}>
+            <Link key={l.href} href={l.href} className={[path === l.href ? "on" : "", l.href === "/download" ? "hide-sm" : ""].join(" ").trim() || undefined} aria-current={path === l.href ? "page" : undefined}>
               {l.label}
             </Link>
           ))}
