@@ -24,7 +24,7 @@ When the user types an address manually (or scans a plain `http://`/`https://` U
 Manual pairing protects against passive eavesdropping once paired, and against later CA changes, **only if** the user verifies the fingerprint during pairing.
 
 ### Ongoing connections and CA changes
-- **WebView (`MainActivity.onReceivedSslError`):** Calls `handler.proceed()` **only** when the failing URL uses `https`, matches the paired NAS host (`Trust.hostMatches`), and passes full X.509 validation against the pinned CA (`Trust.leafOK`): both CA and leaf within validity, CA basic constraints (`cA=true`), leaf extended key usage allowing `serverAuth` when present, PKIX signature and `NameConstraints` enforcement, and SAN type-checked match (`dNSName` for hostnames, `iPAddress` for IP literals with IPv6 normalization). Any other host, expired cert, constraint violation, or mismatch calls `handler.cancel()`.
+- **WebView (`MainActivity.onReceivedSslError`):** Calls `handler.proceed()` **only** when the failing URL uses `https`, matches the paired NAS host (`Trust.hostMatches`), and passes full X.509 validation against the pinned CA (`Trust.leafOK`): both CA and leaf within validity, CA basic constraints (`cA=true`), leaf extended key usage allowing `serverAuth` when present, PKIX signature validation against the pinned CA, explicit enforcement of the CA's X.509 `NameConstraints` (`2.5.29.30`) against the leaf's SANs (since Java's `PKIX` validator rejects name constraints set on a `TrustAnchor`), and SAN type-checked match (`dNSName` for hostnames, `iPAddress` for IP literals with IPv6 normalization). Any other host, expired cert, constraint violation, or mismatch calls `handler.cancel()`.
 - **Downloads (`Downloader`):** Disables automatic redirects (`setInstanceFollowRedirects(false)`), attaches the session `Cookie` header and the pinned-CA `SSLSocketFactory` (`Trust.factory`) **only** when the download URL uses `https` and matches the paired NAS host, and validates the fallback chain with the same `Trust.verifyChain` checks.
 - **CA rotation or reinstall:** When the NAS CA changes or expires, validation fails closed. The WebView cancels the load and prompts the user to re-pair (**Use another NAS** clears the stored address, CA, and cookies). Downloads fail with an error toast.
 
@@ -51,7 +51,7 @@ Calling `handler.proceed()` inside `onReceivedSslError` only after strict host m
 > 1. The failing URL uses `https` and matches the host of the user's paired NAS (`Trust.hostMatches`).
 > 2. Both the pinned CA and the server certificate are currently valid (not expired or not yet valid).
 > 3. The pinned certificate is a CA (`BasicConstraints` `cA=true`) and the server certificate allows `serverAuth` extended key usage when present.
-> 4. The certificate chain passes PKIX validation against the pinned CA, including enforcement of X.509 `NameConstraints`.
+> 4. The certificate chain passes PKIX validation against the pinned CA, and the app explicitly checks the leaf's SANs against any X.509 `NameConstraints` defined on the CA.
 > 5. The certificate's Subject Alternative Name matches the requested host with strict type checking (`dNSName` for hostnames, `iPAddress` for IP literals).
 >
 > In all other cases (different host, wrong issuer, expired certificate, constraint violation, or missing/mismatched SAN), the app calls `handler.cancel()`, blocks the connection, and prompts the user to re-pair.
